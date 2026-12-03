@@ -3109,7 +3109,7 @@ function routeStatusBadges(value){
 }
 
 function cleanTruckLabel(value){
-  return String(value || '').replace(/[🟠🔵🟢🔴🟡🟣🟤⚫⚪●•🔶🔷🟥🟧🟨🟩🟦🟪]?\s*[🎪⛺]\uFE0F?\s*[A-Z]\b/gu,'').replace(/[🎪⛺🟠🔵🟢🔴🟡🟣🟤⚫⚪●🔶🔷🟥🟧🟨🟩🟦🟪]\uFE0F?/gu,'').replace(/ {2,}/g,' ').trim();
+  return String(value || '').replace(/[🟠🔵🟢🔴🟡🟣🟤⚫⚪●•🔶🔷🟥🟧🟨🟩🟦🟪]?\s*[🎪⛺🚚]\uFE0F?\s*[A-Z]\b/gu,'').replace(/[🎪⛺🚚🟠🔵🟢🔴🟡🟣🟤⚫⚪●🔶🔷🟥🟧🟨🟩🟦🟪]\uFE0F?/gu,'').replace(/ {2,}/g,' ').trim();
 }
 
 function relatedRouteKey(value){
@@ -3126,7 +3126,7 @@ function buildRelatedRouteGroups(rows){
   const byAddress = new Map();
 
   list.forEach((r,idx)=>{
-    const manual = String(r && r[1] || '').match(/[🎪⛺]\uFE0F?\s*([A-Z])\b/u);
+    const manual = String(r && r[1] || '').match(/[🎪⛺🚚]\uFE0F?\s*([A-Z])\b/u);
     if(manual){
       if(!byManual.has(manual[1])) byManual.set(manual[1],[]);
       byManual.get(manual[1]).push(idx);
