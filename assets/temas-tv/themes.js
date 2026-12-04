@@ -10,7 +10,7 @@
   ]);
   const byDay = {Mon:'classic',Tue:'night',Wed:'village',Thu:'classic',Fri:'night',Sat:'village',Sun:'classic'};
   const dayInNashville = new Intl.DateTimeFormat('en-US',{weekday:'short',timeZone:'America/Chicago'});
-  let pending = false, choice = 'original', lastGood = 0;
+  let pending = false, choice = 'random';
   const themes = ['classic', 'night', 'village'];
   let randomTheme = null, nextThemeAt = 0;
 
@@ -39,10 +39,9 @@
     try {
       const rows = await fetchExtraSheetOnce('1987654491','A2:A2',1);
       const label = String(rows[0]?.[0] || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-      choice = options.get(label) || 'original';
-      lastGood = Date.now();
+      choice = options.get(label) || choice;
     } catch (_) {
-      if (Date.now() - lastGood > 300000) choice = 'original';
+      // Keep the last valid choice while the spreadsheet is unreachable.
     } finally {
       pending = false;
       paint();
@@ -51,6 +50,7 @@
   if (tv.addEventListener) tv.addEventListener('change', refresh);
   else if (tv.addListener) tv.addListener(refresh);
   document.addEventListener('visibilitychange', () => {if (!document.hidden) refresh();});
+  paint();
   refresh();
   window.setInterval(refresh,15000);
   window.setInterval(() => { if (choice === 'random') paint(); },250);
