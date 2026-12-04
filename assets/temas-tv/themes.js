@@ -5,13 +5,31 @@
   const tv = window.matchMedia('(min-width: 961px)');
   const options = new Map([
     ['original','original'],['grinch automatico','auto'],['verde clasico','classic'],
-    ['navidad nocturna','night'],['whoville','village']
+    ['navidad nocturna','night'],['whoville','village'],
+    ['grinch aleatorio cada 20 segundos','random']
   ]);
   const byDay = {Mon:'classic',Tue:'night',Wed:'village',Thu:'classic',Fri:'night',Sat:'village',Sun:'classic'};
   const dayInNashville = new Intl.DateTimeFormat('en-US',{weekday:'short',timeZone:'America/Chicago'});
   let pending = false, choice = 'original', lastGood = 0;
+  const themes = ['classic', 'night', 'village'];
+  let randomTheme = null, nextThemeAt = 0;
+
   function paint() {
-    const theme = choice === 'auto' ? byDay[dayInNashville.format(new Date())] : choice;
+    let theme = choice;
+    if (choice === 'auto') theme = byDay[dayInNashville.format(new Date())];
+    if (choice === 'random' && tv.matches) {
+      const now = Date.now();
+      if (now >= nextThemeAt) {
+        const previous = randomTheme || board.dataset.tvTheme;
+        const candidates = themes.filter(item => item !== previous);
+        randomTheme = candidates[Math.floor(Math.random() * candidates.length)];
+        nextThemeAt = now + 20000;
+      }
+      theme = randomTheme;
+    } else {
+      randomTheme = null;
+      nextThemeAt = 0;
+    }
     if (!tv.matches || !theme || theme === 'original') board.removeAttribute('data-tv-theme');
     else if (board.dataset.tvTheme !== theme) board.dataset.tvTheme = theme;
   }
@@ -35,4 +53,5 @@
   document.addEventListener('visibilitychange', () => {if (!document.hidden) refresh();});
   refresh();
   window.setInterval(refresh,15000);
+  window.setInterval(() => { if (choice === 'random') paint(); },250);
 })();
