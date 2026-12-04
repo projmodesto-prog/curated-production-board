@@ -1,8 +1,7 @@
 (function () {
   'use strict';
   const board = document.querySelector('.board');
-  if (!board || typeof fetchExtraSheetOnce !== 'function') return;
-  const tv = window.matchMedia('(min-width: 961px)');
+  if (!board) return;
   const options = new Map([
     ['original','original'],['grinch automatico','auto'],['verde clasico','classic'],
     ['navidad nocturna','night'],['whoville','village'],
@@ -17,7 +16,7 @@
   function paint() {
     let theme = choice;
     if (choice === 'auto') theme = byDay[dayInNashville.format(new Date())];
-    if (choice === 'random' && tv.matches) {
+    if (choice === 'random') {
       const now = Date.now();
       if (now >= nextThemeAt) {
         const previous = randomTheme || board.dataset.tvTheme;
@@ -30,11 +29,11 @@
       randomTheme = null;
       nextThemeAt = 0;
     }
-    if (!tv.matches || !theme || theme === 'original') board.removeAttribute('data-tv-theme');
+    if (!theme || theme === 'original') board.removeAttribute('data-tv-theme');
     else if (board.dataset.tvTheme !== theme) board.dataset.tvTheme = theme;
   }
   async function refresh() {
-    if (!tv.matches || pending) { paint(); return; }
+    if (typeof fetchExtraSheetOnce !== 'function' || pending) { paint(); return; }
     pending = true;
     try {
       const rows = await fetchExtraSheetOnce('1987654491','A2:A2',1);
@@ -47,8 +46,6 @@
       paint();
     }
   }
-  if (tv.addEventListener) tv.addEventListener('change', refresh);
-  else if (tv.addListener) tv.addListener(refresh);
   document.addEventListener('visibilitychange', () => {if (!document.hidden) refresh();});
   paint();
   refresh();
