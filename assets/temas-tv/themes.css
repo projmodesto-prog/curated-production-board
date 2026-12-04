@@ -1,0 +1,49 @@
+/* Only the TV's routes and weekly schedule receive seasonal styling. */
+@media (min-width: 961px) {
+  .board[data-tv-theme="classic"] {
+    --tv-dark:#102e24;--tv-trim:#76b64d;--tv-accent:#c8f88f;--tv-head:#16432b;
+    --tv-hero:linear-gradient(100deg,#021f0d,#064422 72%,#042a15);--tv-art:url(classic.webp);--tv-ornament:url(tree-lights.svg)
+  }
+  .board[data-tv-theme="night"] {
+    --tv-dark:#102446;--tv-trim:#6a9ed5;--tv-accent:#caddff;--tv-head:#142f57;
+    --tv-hero:linear-gradient(100deg,#081e37,#123757 72%,#142744);--tv-art:url(night.webp);--tv-ornament:url(snow-night.svg)
+  }
+  .board[data-tv-theme="village"] {
+    --tv-dark:#402223;--tv-trim:#f29f8a;--tv-accent:#ffd1de;--tv-head:#23422e;
+    --tv-hero:linear-gradient(100deg,#530915,#910a20 70%,#830817);--tv-art:url(village.webp);--tv-ornament:url(snow-village.svg)
+  }
+  .board[data-tv-theme],.board[data-tv-theme] #weeklyScheduleSlide {
+    background:linear-gradient(145deg,var(--tv-dark),#050e11 90%)
+  }
+  .board[data-tv-theme] > .topbar,.board[data-tv-theme] #weeklyScheduleSlide .extraSlideHeader,
+  .board[data-tv-theme] #tableWrap,.board[data-tv-theme] #weeklyScheduleSlide .extraSlideBody {
+    border-color:var(--tv-trim)
+  }
+  .board[data-tv-theme] > .topbar,.board[data-tv-theme] #weeklyScheduleSlide .extraSlideHeader,
+  .board[data-tv-theme] #weeklyScheduleSlide .extraFooter {
+    background:linear-gradient(120deg,var(--tv-dark),#080e13 90%)
+  }
+  .board[data-tv-theme] #heroBanner,.board[data-tv-theme] #weeklyScheduleSlide .extraTitleBlock {
+    position:relative;isolation:isolate;background:var(--tv-ornament) left bottom/auto 100% repeat-x,var(--tv-hero)!important;
+    box-shadow:inset 0 -4px var(--tv-accent)
+  }
+  .board[data-tv-theme] #weeklyScheduleSlide .extraTitleBlock {
+    height:100%;display:flex;flex-direction:column;justify-content:center;overflow:hidden
+  }
+  .board[data-tv-theme] #heroBanner::before,.board[data-tv-theme] #weeklyScheduleSlide .extraTitleBlock::before {
+    content:"";position:absolute;inset:0 5px 4px auto;width:265px;pointer-events:none;z-index:-1;
+    background:var(--tv-art) right bottom/contain no-repeat;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 20%,#000 91%,transparent);
+    mask-image:linear-gradient(90deg,transparent,#000 20%,#000 91%,transparent)
+  }
+  .board[data-tv-theme] #heroBanner .heroText {text-shadow:0 2px 10px #001009}
+  .board[data-tv-theme] #heroBanner .heroTitle {font-size:40px}
+  .board[data-tv-theme] #weeklyScheduleSlide .extraTitle {font-size:38px;text-shadow:0 2px 12px #001009}
+  .board[data-tv-theme] #dateText,.board[data-tv-theme] #weeklyScheduleSlide .extraTitle span {color:var(--tv-accent)}
+  .board[data-tv-theme] #routeTable thead,.board[data-tv-theme] #weeklyScheduleTable thead {background:var(--tv-head)}
+  .board[data-tv-theme] #weeklyScheduleTable thead .todayCol {background:var(--tv-accent)!important;color:#15212a!important}
+  .board[data-tv-theme="village"] #heroBanner,.board[data-tv-theme="village"] #weeklyScheduleSlide .extraTitleBlock {
+    border-bottom:4px solid transparent;border-image:repeating-linear-gradient(135deg,#fffcf0 0 9px,#da3946 9px 19px,#fffcf0 19px 25px,#176545 25px 29px) 10;
+    box-shadow:none
+  }
+}
