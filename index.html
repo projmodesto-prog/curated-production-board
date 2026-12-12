@@ -1968,6 +1968,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;font-f
           <tbody id="weeklyScheduleBody"></tbody>
         </table>
       </div>
+      <div id="weeklyScheduleNotice" hidden role="note"><div id="weeklyScheduleNoticeEnglish"></div><div id="weeklyScheduleNoticeSpanish"></div></div>
       <div class="extraFooter"><span>LIVE FROM GOOGLE SHEET • EMPLOYEE SCHEDULE</span><span class="extraCountdown" id="weeklyExtraCountdown">NEXT: TODAY'S CREW • 00:12</span></div>
     </section>
 
@@ -2304,8 +2305,38 @@ function parseEmployeeDisplaySettings(raw){
     showWeeklySchedule:settingYes(map['SHOW WEEKLY SCHEDULE'],true),
     weeklyScheduleSeconds:settingSeconds(map['WEEKLY SCHEDULE TIME'],DEFAULT_WEEKLY_SLIDE_SECONDS),
     showTodaysCrew:settingYes(map['SHOW TODAYS CREW'],true),
-    todaysCrewSeconds:settingSeconds(map['TODAYS CREW TIME'],DEFAULT_TODAY_CREW_SLIDE_SECONDS)
+    todaysCrewSeconds:settingSeconds(map['TODAYS CREW TIME'],DEFAULT_TODAY_CREW_SLIDE_SECONDS),
+    scheduleNotice:{
+      enabled:settingYes(map['SHOW SCHEDULE NOTICE'],false),
+      position:String(map['NOTICE POSITION']||'BOTTOM').toUpperCase()==='TOP'?'TOP':'BOTTOM',
+      background:noticeHex(map['NOTICE BACKGROUND'],'#2563EB'),
+      color:noticeHex(map['NOTICE TEXT COLOR'],'#FFFFFF'),
+      height:Math.max(40,Math.min(100,Math.round(Number(map['NOTICE HEIGHT'])||45))),
+      english:map['NOTICE ENGLISH']||'',
+      spanish:map['NOTICE SPANISH']||''
+    }
   };
+}
+
+function noticeHex(value,fallback){
+  return /^#[0-9a-f]{6}$/i.test(String(value||''))?String(value):fallback;
+}
+
+function applyWeeklyScheduleNotice(){
+  const slide=document.getElementById('weeklyScheduleSlide');
+  const notice=document.getElementById('weeklyScheduleNotice');
+  if(!slide||!notice)return;
+  const s=employeeDisplaySettings.scheduleNotice;
+  const active=!!(s?.enabled&&(s.english||s.spanish));
+  slide.classList.toggle('scheduleNoticeTop',active&&s.position==='TOP');
+  slide.classList.toggle('scheduleNoticeBottom',active&&s.position!=='TOP');
+  notice.hidden=!active;
+  if(!active)return;
+  slide.style.setProperty('--schedule-notice-height',Math.max(40,Math.min(100,Number(s.height)||45))+'px');
+  notice.style.backgroundColor=noticeHex(s.background,'#2563EB');
+  notice.style.color=noticeHex(s.color,'#FFFFFF');
+  document.getElementById('weeklyScheduleNoticeEnglish').textContent=s.english||'';
+  document.getElementById('weeklyScheduleNoticeSpanish').textContent=s.spanish||'';
 }
 
 function shouldShowWeekly(){
@@ -2364,7 +2395,7 @@ function fetchExtraSheetOnce(gid,range,maxCols){
 
 async function refreshEmployeeDisplaySettings(){
   try{
-    const raw=await fetchExtraSheetOnce(EMPLOYEE_SETTINGS_GID,'A1:C12',3);
+    const raw=await fetchExtraSheetOnce(EMPLOYEE_SETTINGS_GID,'A1:C18',3);
     employeeDisplaySettings=parseEmployeeDisplaySettings(raw);
     try{localStorage.setItem('mvix_employee_display_settings_v121',JSON.stringify(employeeDisplaySettings))}catch(e){}
   }catch(e){
@@ -2373,6 +2404,7 @@ async function refreshEmployeeDisplaySettings(){
       if(cached && typeof cached==='object') employeeDisplaySettings={...employeeDisplaySettings,...cached};
     }catch(ignore){}
   }
+  applyWeeklyScheduleNotice();
   return employeeDisplaySettings;
 }
 
@@ -5715,4 +5747,25 @@ window.addEventListener('resize',boot);boot();
 </script>
 <link rel="stylesheet" href="assets/temas-tv/themes.css">
 <script src="assets/temas-tv/themes.js"></script>
+<style>
+/* Weekly notice only: preserve the date/clock/logo/Grinch header, table fonts and all other slides. */
+#weeklyScheduleNotice[hidden]{display:none!important}
+#weeklyScheduleNotice{
+  position:absolute;left:18px;right:18px;height:var(--schedule-notice-height,45px);
+  box-sizing:border-box;border-radius:6px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1px;padding:2px 14px;
+  text-align:center;line-height:1.1;overflow:hidden;
+}
+#weeklyScheduleNoticeEnglish{font-size:clamp(16px,calc(var(--schedule-notice-height,45px)*.40),30px);font-weight:900}
+#weeklyScheduleNoticeSpanish{font-size:clamp(13px,calc(var(--schedule-notice-height,45px)*.31),23px);font-weight:750}
+@media not all and (max-width:960px) and (orientation:portrait){
+  #weeklyScheduleSlide.scheduleNoticeBottom #weeklyScheduleNotice{bottom:63px}
+  #weeklyScheduleSlide.scheduleNoticeBottom .extraSlideBody{bottom:calc(71px + var(--schedule-notice-height,45px))}
+  #weeklyScheduleSlide.scheduleNoticeTop #weeklyScheduleNotice{top:154px}
+  #weeklyScheduleSlide.scheduleNoticeTop .extraSlideBody{top:calc(162px + var(--schedule-notice-height,45px))}
+}
+@media (max-width:960px) and (orientation:portrait){
+  #weeklyScheduleNotice{display:none!important}
+}
+</style>
 </body></html>
