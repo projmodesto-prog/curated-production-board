@@ -5500,17 +5500,20 @@ setInterval(refreshInstallationPhotos,PHOTO_REFRESH_MS);
 }
 
 @media(max-width:960px){
- #mobileRoutesV147 .m147-pinned{position:sticky;top:0;z-index:5;background:#edf1f2;padding:5px 0 7px;box-shadow:0 3px 6px #10182025}
- #mobileRoutesV147 .m147-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;overflow:visible;flex-wrap:nowrap;padding-bottom:3px}
- #mobileRoutesV147 .m147-days button{min-width:0;min-height:55px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 1px;font-size:10px}
- #mobileRoutesV147 .m147-days strong{font-size:12px}
+ #mobileRoutesV147 .m147-pinned{position:sticky;top:0;z-index:5;background:#edf1f2;padding:3px 0 4px;box-shadow:0 3px 6px #10182025}
+ #mobileRoutesV147 .m147-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:0 0 4px;overflow:visible;flex-wrap:nowrap;padding-bottom:0}
+ #mobileRoutesV147 .m147-days button{min-width:0;min-height:49px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:3px 1px;font-size:10px;line-height:1.05;border-radius:6px}
+ #mobileRoutesV147 .m147-days strong{font-size:11px}
  #mobileRoutesV147 .m147-days small{font-size:9px;opacity:.8}
  #mobileRoutesV147 .m147-days button.m147-today{outline:2px solid #b17d32;outline-offset:-3px}
- #mobileRoutesV147 .m147-search{display:flex;gap:5px;margin:0 0 6px;align-items:center}
- #mobileRoutesV147 .m147-search input{flex:1;min-width:0;height:38px;border:1px solid #8ea2aa;border-radius:7px;padding:7px 8px;font-size:16px;background:white;color:#111}
- #mobileRoutesV147 .m147-search button{min-height:38px}
- #mobileRoutesV147 .m147-weekHeading{display:flex;align-items:center;justify-content:space-between;margin:0 0 5px;font-size:11px;font-weight:850;color:#344c57}
- #mobileRoutesV147 .m147-weekHeading button{min-height:30px}
+ #mobileRoutesV147 .m147-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1.08fr);gap:4px;margin:0 0 4px}
+ #mobileRoutesV147 .m147-controls button{min-width:0;min-height:36px;padding:3px 4px;font-size:clamp(10px,2.7vw,11px);line-height:1.12;white-space:normal;border-radius:6px}
+ #mobileRoutesV147 .m147-search{display:flex;gap:4px;margin:0;align-items:center}
+ #mobileRoutesV147 .m147-search input{flex:1;min-width:0;height:36px;border:1px solid #8ea2aa;border-radius:6px;padding:5px 7px;font-size:16px;background:white;color:#111}
+ #mobileRoutesV147 .m147-search button{min-height:36px;padding:4px 7px;font-size:10px;white-space:nowrap;border-radius:6px}
+ #mobileRoutesV147 .m147-search [data-clear]{min-width:32px}
+ #mobileRoutesV147 .m147-weekHeading{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:0 0 4px;font-size:10px;font-weight:850;line-height:1.1;color:#344c57}
+ #mobileRoutesV147 .m147-weekHeading button{min-height:28px;flex-shrink:0;padding:4px 7px;font-size:10px;white-space:nowrap;border-radius:6px}
  #mobileRoutesV147 .m147-personBtn{min-height:29px;max-width:100%;margin:2px 4px 2px 0;padding:4px 7px;overflow-wrap:anywhere;text-align:left}
  #mobileRoutesV147 .m147-driver .m147-personBtn{background:#111;color:white}
  #mobileRoutesV147 .m147-crew .m147-personBtn{background:#cfd4d7;color:#15191b;border-color:#b8c0c4}
@@ -5579,7 +5582,7 @@ function card(item,row,rowIndex){
   host.querySelector('[data-language]').value=language;
   const staticLabels={'[data-day="-1"]':t('Ver semana','View week'),'[data-mode="mine"]':t('Mis rutas','My routes'),'[data-mode="all"]':t('Todas las rutas','All routes'),'[data-refresh]':t('Actualizar ↻','Refresh ↻'),'[data-today]':t('HOY','TODAY'),'.m147-weekHeading span':t('SEMANA · LUN–DOM','WEEK · MON–SUN')};
   Object.entries(staticLabels).forEach(([sel,text])=>host.querySelector(sel).textContent=text);
-  const search=host.querySelector('.m147-search input');search.placeholder=t('Buscar nombre, ruta, horario, IE#...','Search name, route, schedule, IE#...');search.setAttribute('aria-label',t('Buscar rutas en toda la semana','Search routes across the week'));
+  const search=host.querySelector('.m147-search input');search.placeholder=t('Buscar','Search');search.setAttribute('aria-label',t('Buscar rutas en toda la semana','Search routes across the week'));
   const enabled=items.filter(x=>!x.stale&&isEnabled(x.data.settings||{})),q=norm(query),n=name();
   const selected=enabled.filter(x=>q||day<0||x.idx===day);
   const matched=selected.flatMap(item=>(item.data.rows||[]).map((row,rowIndex)=>({item,row,rowIndex}))).filter(x=>
@@ -5628,7 +5631,7 @@ async function load(){
    '<label style="display:none">🌐 <select data-language aria-label="Idioma / Language" style="font-size:16px;padding:6px;border-radius:6px"><option value="es">Español</option><option value="en">English</option></select></label><div class="m147-weekHeading"><span>'+t("SEMANA · LUN–DOM","WEEK · MON–SUN")+'</span><button type="button" data-day="-1">'+t("Ver semana","View week")+'</button></div>'+
    '<div class="m147-days">'+labels.map((l,i)=>'<button type="button" data-day="'+i+'">'+l+'</button>').join('')+'</div>'+
    '<div class="m147-controls"><button data-mode="mine">'+t("Mis rutas","My routes")+'</button><button data-mode="all">'+t("Todas las rutas","All routes")+'</button><button data-refresh>'+t("Actualizar ↻","Refresh ↻")+'</button></div>'+
-   '<div class="m147-search"><input type="search" placeholder="'+t("Buscar nombre, ruta, horario, IE#...","Search name, route, schedule, IE#...")+'" aria-label="'+t("Buscar rutas en toda la semana","Search routes across the week")+'" autocomplete="off"><button type="button" data-today>'+t("HOY","TODAY")+'</button><button type="button" data-clear aria-label="'+t("Borrar búsqueda","Clear search")+'">×</button></div></div>'+
+   '<div class="m147-search"><input type="search" placeholder="'+t("Buscar","Search")+'" aria-label="'+t("Buscar rutas en toda la semana","Search routes across the week")+'" autocomplete="off"><button type="button" data-today>'+t("HOY","TODAY")+'</button><button type="button" data-clear aria-label="'+t("Borrar búsqueda","Clear search")+'">×</button></div></div>'+
    '<div class="m147-status" role="status" aria-live="polite"></div><div class="m147-title"></div>'+
    '<button type="button" class="m147-personClear" data-person-clear hidden></button><div class="m147-summary"></div><div class="m147-list"></div>';
   wrap.appendChild(host);
