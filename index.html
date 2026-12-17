@@ -5500,20 +5500,32 @@ setInterval(refreshInstallationPhotos,PHOTO_REFRESH_MS);
 }
 
 @media(max-width:960px){
+ /* Compact mobile-only navigation: seven days, one control row, optional search. */
  #mobileRoutesV147 .m147-pinned{position:sticky;top:0;z-index:5;background:#edf1f2;padding:3px 0 4px;box-shadow:0 3px 6px #10182025}
- #mobileRoutesV147 .m147-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:0 0 4px;overflow:visible;flex-wrap:nowrap;padding-bottom:0}
- #mobileRoutesV147 .m147-days button{min-width:0;min-height:49px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:3px 1px;font-size:10px;line-height:1.05;border-radius:6px}
+ #mobileRoutesV147 .m147-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:0 0 4px;overflow:visible;padding-bottom:0}
+ #mobileRoutesV147 .m147-days button{min-width:0;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px 1px;font-size:clamp(8px,2.3vw,10px);line-height:1.05;white-space:normal;text-align:center;border-radius:6px}
+ #mobileRoutesV147 .m147-days button>span{max-width:100%}
  #mobileRoutesV147 .m147-days strong{font-size:11px}
- #mobileRoutesV147 .m147-days small{font-size:9px;opacity:.8}
+ #mobileRoutesV147 .m147-days small{display:inline-block;min-width:16px;padding:1px 4px;border-radius:4px;background:#55717d;color:#fff;font-size:9px;line-height:1.1}
+ #mobileRoutesV147 .m147-days small.m147-countActive{background:#1773b8}
  #mobileRoutesV147 .m147-days button.m147-today{outline:2px solid #b17d32;outline-offset:-3px}
- #mobileRoutesV147 .m147-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1.08fr);gap:4px;margin:0 0 4px}
- #mobileRoutesV147 .m147-controls button{min-width:0;min-height:36px;padding:3px 4px;font-size:clamp(10px,2.7vw,11px);line-height:1.12;white-space:normal;border-radius:6px}
- #mobileRoutesV147 .m147-search{display:flex;gap:4px;margin:0;align-items:center}
- #mobileRoutesV147 .m147-search input{flex:1;min-width:0;height:36px;border:1px solid #8ea2aa;border-radius:6px;padding:5px 7px;font-size:16px;background:white;color:#111}
- #mobileRoutesV147 .m147-search button{min-height:36px;padding:4px 7px;font-size:10px;white-space:nowrap;border-radius:6px}
- #mobileRoutesV147 .m147-search [data-clear]{min-width:32px}
- #mobileRoutesV147 .m147-weekHeading{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:0 0 4px;font-size:10px;font-weight:850;line-height:1.1;color:#344c57}
- #mobileRoutesV147 .m147-weekHeading button{min-height:28px;flex-shrink:0;padding:4px 7px;font-size:10px;white-space:nowrap;border-radius:6px}
+ #mobileRoutesV147 .m147-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.9fr) 40px 40px;gap:4px;margin:0;align-items:stretch}
+ #mobileRoutesV147 .m147-controls button{min-width:0;min-height:40px;padding:3px 4px;font-size:clamp(10px,2.7vw,11px);line-height:1.12;white-space:normal;border-radius:6px}
+ #mobileRoutesV147 .m147-modeWrap{display:flex;min-width:0;position:relative}
+ #mobileRoutesV147 .m147-modeWrap::after{content:'';position:absolute;right:7px;top:50%;transform:translateY(-30%);border:4px solid transparent;border-top-color:#fff;pointer-events:none}
+ #mobileRoutesV147 .m147-modeWrap select{appearance:none;-webkit-appearance:none;box-sizing:border-box;width:100%;min-width:0;min-height:40px;padding:4px 17px 4px 5px;background:#0f2d38;border:1px solid #4f7382;border-radius:6px;color:#fff;font:800 clamp(10px,2.7vw,11px)/1.12 Arial,sans-serif;cursor:pointer}
+ #mobileRoutesV147 .m147-controls .m147-iconButton{display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;padding:2px}
+ #mobileRoutesV147 .m147-controls [data-search-toggle][aria-expanded=true]{background:#1773b8;border-color:#5aa2df}
+ #mobileRoutesV147 .m147-controls [data-refresh]:disabled{opacity:.6;cursor:default}
+ #mobileRoutesV147 .m147-searchIcon{position:relative;display:block;width:23px;height:23px;color:inherit}
+ #mobileRoutesV147 .m147-searchIcon::before{content:'';position:absolute;left:1px;top:1px;width:13px;height:13px;border:2px solid currentColor;border-radius:50%}
+ #mobileRoutesV147 .m147-searchIcon::after{content:'';position:absolute;width:10px;height:2px;border-radius:1px;background:currentColor;left:14px;top:16px;transform:rotate(45deg);transform-origin:left center}
+ #mobileRoutesV147 .m147-search{display:flex;gap:4px;margin:4px 0 0;align-items:center}
+ #mobileRoutesV147 .m147-search[hidden]{display:none!important}
+ #mobileRoutesV147 .m147-search input{flex:1;min-width:0;height:40px;border:1px solid #8ea2aa;border-radius:6px;padding:5px 7px;font-size:16px;background:white;color:#111}
+ #mobileRoutesV147 .m147-search button{min-height:40px;padding:4px 7px;font-size:16px;white-space:nowrap;border-radius:6px}
+ #mobileRoutesV147 .m147-search [data-clear]{min-width:40px}
+ #mobileRoutesV147 .m147-pinned :is(button,select,input):focus-visible{outline:2px solid #1773b8;outline-offset:1px}
  #mobileRoutesV147 .m147-personBtn{min-height:29px;max-width:100%;margin:2px 4px 2px 0;padding:4px 7px;overflow-wrap:anywhere;text-align:left}
  #mobileRoutesV147 .m147-driver .m147-personBtn{background:#111;color:white}
  #mobileRoutesV147 .m147-crew .m147-personBtn{background:#cfd4d7;color:#15191b;border-color:#b8c0c4}
@@ -5549,8 +5561,8 @@ setInterval(refreshInstallationPhotos,PHOTO_REFRESH_MS);
   if(m)return Number(m[1])+'/'+Number(m[2]);
   const d=new Date(raw);return Number.isNaN(d.getTime())?weekDate(i):(d.getMonth()+1)+'/'+d.getDate();
  }
- let mode='all',day=todayIndex(),items=[],busy=false,lastName='',host,query='',person='',previous=null;
- function clearQuery(){query='';const input=host?.querySelector('.m147-search input');if(input)input.value='';}
+ let mode='all',day=todayIndex(),items=[],busy=false,lastName='',host,query='',person='',previous=null,searchOpen=false;
+ function clearQuery(){query='';searchOpen=false;const input=host?.querySelector('.m147-search input');if(input)input.value='';}
  function selectPerson(n){
   if(person&&norm(person)===norm(n)){person='';if(previous){day=previous.day;mode=previous.mode;}previous=null;}
   else{if(!person)previous={day,mode};person=n;day=-1;mode='all';clearQuery();}
@@ -5580,9 +5592,12 @@ function card(item,row,rowIndex){
   if(!host)return;
   // Weekday labels remain bilingual in either interface language.
   host.querySelector('[data-language]').value=language;
-  const staticLabels={'[data-day="-1"]':t('Ver semana','View week'),'[data-mode="mine"]':t('Mis rutas','My routes'),'[data-mode="all"]':t('Todas las rutas','All routes'),'[data-refresh]':t('Actualizar ↻','Refresh ↻'),'[data-today]':t('HOY','TODAY'),'.m147-weekHeading span':t('SEMANA · LUN–DOM','WEEK · MON–SUN')};
+  const staticLabels={'[data-day="-1"]':t('Semana','Week'),'[data-today]':t('HOY','TODAY')};
   Object.entries(staticLabels).forEach(([sel,text])=>host.querySelector(sel).textContent=text);
-  const search=host.querySelector('.m147-search input');search.placeholder=t('Buscar','Search');search.setAttribute('aria-label',t('Buscar rutas en toda la semana','Search routes across the week'));
+  host.querySelector('[data-route-mode]').value=mode;
+  host.querySelector('.m147-search').hidden=!searchOpen;
+  host.querySelector('[data-search-toggle]').setAttribute('aria-expanded',String(searchOpen));
+  const search=host.querySelector('.m147-search input');search.placeholder=t('Buscar nombre, ruta','Search name, route');search.setAttribute('aria-label',t('Buscar nombre, ruta, horario, IE# en toda la semana','Search name, route, schedule, IE# across the week'));
   const enabled=items.filter(x=>!x.stale&&isEnabled(x.data.settings||{})),q=norm(query),n=name();
   const selected=enabled.filter(x=>q||day<0||x.idx===day);
   const matched=selected.flatMap(item=>(item.data.rows||[]).map((row,rowIndex)=>({item,row,rowIndex}))).filter(x=>
@@ -5601,13 +5616,12 @@ function card(item,row,rowIndex){
    ''+t("No hay rutas publicadas para este día","No published routes for this day")+'')+'</div>';
   list.querySelectorAll('.m147-card').forEach(el=>{if(opened.has(el.dataset.key)){const d=el.querySelector('.m147-details');if(d)d.open=true;}});
   host.scrollTop=scroll;
-  host.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode&&!person)));
   const week=host.querySelector('[data-day="-1"]');week.setAttribute('aria-pressed',String(day===-1&&!q));
   host.querySelectorAll('.m147-days [data-day]').forEach(b=>{
    const i=Number(b.dataset.day),it=enabled.find(x=>x.idx===i),count=it?(it.data.rows||[]).length:0;
-   b.innerHTML='<span>'+labels[i].split(' / ').join('<br>')+'</span><strong>'+routeDate(it,i)+'</strong><small>'+count+'</small>';
+   b.innerHTML='<span>'+labels[i].replace(' / ','/<wbr>')+'</span><strong>'+routeDate(it,i)+'</strong><small class="'+(count>0?'m147-countActive':'')+'">'+count+'</small>';
    b.setAttribute('aria-pressed',String(i===day&&!q));b.classList.toggle('m147-today',i===todayIndex());
-   b.setAttribute('aria-label',labels[i]+' '+routeDate(it,i)+'; '+count+' rutas');
+   b.setAttribute('aria-label',labels[i]+' '+routeDate(it,i)+'; '+count+' '+t('rutas','routes'));
   });
   const clear=host.querySelector('[data-person-clear]');clear.hidden=!person;clear.textContent='✕ '+person+''+t(" · Ver todas"," · Show all")+'';
   const dates=enabled.map(x=>x.data.syncedAt).filter(Boolean),oldest=dates.length?Math.min(...dates):0,failed=items.some(x=>x.stale);
@@ -5628,23 +5642,30 @@ async function load(){
   const wrap=document.getElementById('tableWrap');if(!wrap)return;
   host=document.createElement('section');host.id='mobileRoutesV147';host.setAttribute('aria-label','Rutas móviles / Mobile routes');
   host.innerHTML='<div class="m147-pinned">'+
-   '<label style="display:none">🌐 <select data-language aria-label="Idioma / Language" style="font-size:16px;padding:6px;border-radius:6px"><option value="es">Español</option><option value="en">English</option></select></label><div class="m147-weekHeading"><span>'+t("SEMANA · LUN–DOM","WEEK · MON–SUN")+'</span><button type="button" data-day="-1">'+t("Ver semana","View week")+'</button></div>'+
+   '<label style="display:none">🌐 <select data-language aria-label="Idioma / Language" style="font-size:16px;padding:6px;border-radius:6px"><option value="es">Español</option><option value="en">English</option></select></label>'+
    '<div class="m147-days">'+labels.map((l,i)=>'<button type="button" data-day="'+i+'">'+l+'</button>').join('')+'</div>'+
-   '<div class="m147-controls"><button data-mode="mine">'+t("Mis rutas","My routes")+'</button><button data-mode="all">'+t("Todas las rutas","All routes")+'</button><button data-refresh>'+t("Actualizar ↻","Refresh ↻")+'</button></div>'+
-   '<div class="m147-search"><input type="search" placeholder="'+t("Buscar","Search")+'" aria-label="'+t("Buscar rutas en toda la semana","Search routes across the week")+'" autocomplete="off"><button type="button" data-today>'+t("HOY","TODAY")+'</button><button type="button" data-clear aria-label="'+t("Borrar búsqueda","Clear search")+'">×</button></div></div>'+
+   '<div class="m147-controls"><button type="button" data-day="-1" aria-label="'+t("Ver semana","View week")+'">'+t("Semana","Week")+'</button>'+
+   '<div class="m147-modeWrap"><select data-route-mode aria-label="'+t("Mis rutas o todas las rutas","My routes or all routes")+'"><option value="all">'+t("Todas","All")+'</option><option value="mine">'+t("Mías","Mine")+'</option></select></div>'+
+   '<button type="button" data-today>'+t("HOY","TODAY")+'</button><button type="button" class="m147-iconButton" data-search-toggle aria-expanded="false" aria-controls="m147SearchPanel" aria-label="'+t("Buscar","Search")+'" title="'+t("Buscar","Search")+'"><span class="m147-searchIcon" aria-hidden="true"></span></button>'+
+   '<button type="button" class="m147-iconButton" data-refresh aria-label="'+t("Actualizar","Refresh")+'" title="'+t("Actualizar","Refresh")+'"><span aria-hidden="true">↻</span></button></div>'+
+   '<div id="m147SearchPanel" class="m147-search" hidden><input type="search" placeholder="'+t("Buscar nombre, ruta","Search name, route")+'" aria-label="'+t("Buscar rutas en toda la semana","Search routes across the week")+'" autocomplete="off"><button type="button" data-clear aria-label="'+t("Borrar y cerrar búsqueda","Clear and close search")+'">×</button></div></div>'+
    '<div class="m147-status" role="status" aria-live="polite"></div><div class="m147-title"></div>'+
    '<button type="button" class="m147-personClear" data-person-clear hidden></button><div class="m147-summary"></div><div class="m147-list"></div>';
   wrap.appendChild(host);
-  host.addEventListener('change',e=>{if(!e.target.matches('[data-language]'))return;language=e.target.value;try{localStorage.setItem('curated_mobile_language',language)}catch(e){}render();});
+  host.addEventListener('change',e=>{
+   if(e.target.matches('[data-route-mode]')){mode=e.target.value==='mine'?'mine':'all';person='';previous=null;day=mode==='mine'?-1:todayIndex();clearQuery();render();host.scrollTop=0;return;}
+   if(!e.target.matches('[data-language]'))return;language=e.target.value;try{localStorage.setItem('curated_mobile_language',language)}catch(e){}render();
+  });
   host.addEventListener('input',e=>{if(e.target.matches('.m147-search input')){query=e.target.value;render();host.scrollTop=0;}});
+  host.addEventListener('keydown',e=>{if(e.key==='Escape'&&searchOpen&&(e.target.closest('.m147-search')||e.target.matches('[data-search-toggle]'))){e.preventDefault();clearQuery();render();host.querySelector('[data-search-toggle]').focus();}});
   host.addEventListener('click',e=>{
    const b=e.target.closest('button');if(!b||!host.contains(b))return;
    if(b.dataset.person){selectPerson(b.dataset.person);return;}
    if(b.hasAttribute('data-person-clear')){if(person)selectPerson(person);return;}
-   if(b.dataset.mode){mode=b.dataset.mode;person='';previous=null;day=mode==='mine'?-1:todayIndex();clearQuery();render();host.scrollTop=0;}
+   if(b.hasAttribute('data-search-toggle')){if(searchOpen){clearQuery();render();}else{searchOpen=true;render();host.querySelector('.m147-search input').focus();}host.scrollTop=0;}
    else if(b.dataset.day!==undefined){day=Number(b.dataset.day);clearQuery();render();host.scrollTop=0;}
    else if(b.hasAttribute('data-today')){day=todayIndex();mode='all';person='';previous=null;clearQuery();render();host.scrollTop=0;}
-   else if(b.hasAttribute('data-clear')){clearQuery();render();host.scrollTop=0;}
+   else if(b.hasAttribute('data-clear')){clearQuery();render();host.querySelector('[data-search-toggle]').focus();host.scrollTop=0;}
    else if(b.hasAttribute('data-refresh'))load();
   });
   lastName=name();load();
