@@ -5494,8 +5494,7 @@ setInterval(refreshInstallationPhotos,PHOTO_REFRESH_MS);
 .m147-tents{display:block;color:#285d87;font-size:11px;margin-top:4px;white-space:pre-wrap;font-weight:800}
 .m147-statusBadge{display:inline-block;padding:4px 7px;border-radius:5px;font-size:11px;line-height:1.1;background:#d5dadc;color:#121212}.m147-delivery{background:#93ddb0;color:#102418}.m147-pickup{background:#78bdf2;color:#0b2030}
 .m147-driver span{display:inline-block;background:#111;color:#fff;padding:5px 8px;border-radius:5px}.m147-crew span{display:inline-block;background:#cfd4d7;border:1px solid #b8c0c4;padding:4px 7px;border-radius:5px;margin:2px}
-.m147-details{grid-column:1 / -1;font-size:12px}.m147-details summary{list-style:none;cursor:pointer;min-height:38px;display:flex;align-items:center;justify-content:space-between;padding:7px 8px;background:#e1e9ec;color:#173743;font-weight:850}.m147-details summary::-webkit-details-marker{display:none}.m147-details summary::after{content:'＋';background:#0a2029;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;line-height:22px}.m147-details[open] summary::after{content:'−';background:#1773b8}
-.m147-stop{border-top:1px solid #d0dadd;padding:10px 8px;line-height:1.5;white-space:pre-wrap}.m147-stop strong{display:block}.m147-stop a{min-height:40px;display:inline-flex;align-items:center;background:#0f2d38;color:#fff;padding:8px 11px;border:1px solid #4f7382;border-radius:7px;margin-top:6px;text-decoration:none;font-weight:800}
+ /* Consolidated map cards use the mobile-only styles below. */
 .m147-note{grid-column:1 / -1;background:#fff1cc;color:#293238;border-top:1px solid #d0dadd;padding:9px 8px;font-size:12px;line-height:1.4;white-space:pre-wrap}.m147-empty{padding:20px 8px;font-size:12px}
 }
 
@@ -5542,7 +5541,28 @@ setInterval(refreshInstallationPhotos,PHOTO_REFRESH_MS);
  const alias=v=>{const a=norm(v).split(/\s+/);return a.length>1?a[0]+' '+a[a.length-1][0]:a[0]};
  const name=()=>{try{return localStorage.getItem('curated_mobile_user_v142')||''}catch(e){return ''}};
  const member=(r,n)=>[r[2],...String(r[3]||'').split(',')].some(x=>norm(x)===norm(n)||(norm(n).split(/\s+/).length>1&&norm(x)===alias(n)));
- const lines=v=>String(v||'').split(/\r?\n/).map(x=>x.replace(/^\s*\d+[.)]\s*/, '').trim()).filter(Boolean);
+ const stopEntries=v=>String(v??'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>{
+  const m=line.match(/^(\d+)[.)]\s*/);return {number:m?Number(m[1]):null,text:m?line.slice(m[0].length).trim():line};
+ }).filter(x=>x.text);
+ function consolidateStops(locationValue,addressValue){
+  const locations=stopEntries(locationValue),addresses=stopEntries(addressValue);
+  const stops=locations.map((loc,i)=>({number:loc.number??i+1,location:loc.text,address:'',orderIndex:i,unmatched:false}));
+  const unmatched=[],used=new Set();
+  // Explicit stop numbers take precedence over position; never silently assign an ambiguous address.
+  addresses.forEach((addr,i)=>{
+   if(addr.number===null)return;
+   const candidates=stops.filter(stop=>stop.number===addr.number);
+   if(candidates.length===1&&addresses.filter(x=>x.number===addr.number).length===1){candidates[0].address=addr.text;used.add(i);}
+  });
+  addresses.forEach((addr,i)=>{
+   if(used.has(i))return;
+   if(addr.number===null&&locations.length===addresses.length&&stops[i]&&!stops[i].address){stops[i].address=addr.text;used.add(i);return;}
+   unmatched.push({number:addr.number??i+1,location:'',address:addr.text,orderIndex:locations.length?-1:i,unmatched:locations.length>0});
+  });
+  stops.push(...unmatched);
+  if(!stops.length)stops.push({number:1,location:'',address:'',orderIndex:-1,unmatched:false});
+  return {stops,orderCount:locations.length||addresses.length};
+ }
  
  let language;try{language=localStorage.getItem('curated_mobile_language')||'es'}catch(e){language='es'}
  const t=(es,en)=>es===en?es:es+' / '+en;
@@ -5570,22 +5590,26 @@ setInterval(refreshInstallationPhotos,PHOTO_REFRESH_MS);
  }
 function card(item,row,rowIndex){
   const relatedGroup=buildRelatedRouteGroups(item.data.rows||[])[rowIndex];
-  const locations=lines(row[5]),addresses=lines(row[9]);
+  const {stops:stopData,orderCount}=consolidateStops(row[5],row[9]);
   const orders=String(row[4]||'').match(/\d{6}/g)||[];
-  const stopCount=Math.max(locations.length,addresses.length,1);
-  const stops=Array.from({length:stopCount},(_,i)=>{
-   const loc=locations[i]||''+t("Parada ","Stop ")+''+(i+1),address=addresses[i]||'';
-   const order=orders.length===stopCount?orders[i]:'';
-   return '<div class="m147-stop"><strong>'+ (i+1)+'. '+safe(loc)+'</strong>'+ (order?'<div class="m147-order">IE# '+safe(order)+'</div>':'')+'<div>'+safe(address)+'</div>'+(address?'<details class="m147-map-choice"><summary>'+t("Mapa","Map")+'</summary><div class="m147-map-options"><div>'+t("¿Dónde quieres abrir la dirección?","Where would you like to open it?")+'</div><a target="_blank" rel="noopener noreferrer" href="https://maps.apple.com/?q='+encodeURIComponent(address)+'">Apple Maps</a> <a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address)+'">Google Maps</a></div></details>':'')+'</div>';
+  const stops=stopData.map((stop,i)=>{
+   const {location,address,number,orderIndex,unmatched}=stop;
+   const label=unmatched?t("Dirección sin parada confirmada","Unmatched address"):number+'. '+(location||t("Parada","Stop"));
+   const order=orders.length===orderCount&&orderIndex>=0?orders[orderIndex]:'';
+   const content='<span class="m147-stopText"><strong>'+safe(label)+'</strong>'+(order?'<span class="m147-order">IE# '+safe(order)+'</span>':'')+'<span class="m147-address">'+(address?safe(address):t("Dirección no disponible","Address unavailable"))+'</span></span>';
+   if(!address)return '<div class="m147-stop m147-stopUnavailable">'+content+'</div>';
+   const key=item.idx+'-'+rowIndex+'-'+i+'-'+encodeURIComponent(address);
+   const pin='<span class="m147-mapAffordance" aria-hidden="true"><span class="m147-mapPin"></span><span class="m147-mapChevron"></span></span>';
+   return '<details class="m147-stop m147-map-choice" data-map-key="'+safe(key)+'"><summary aria-label="'+safe(t("Abrir mapa para","Open map for")+' '+label+(order?' · IE# '+order:'')+' · '+address)+'">'+content+pin+'</summary>'+
+    '<div class="m147-map-options"><div class="m147-map-heading">'+t("Abrir en","Open in")+'</div><div class="m147-map-links"><a target="_blank" rel="noopener noreferrer" href="https://maps.apple.com/?q='+encodeURIComponent(address)+'">Apple Maps</a><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address)+'">Google Maps</a></div><button type="button" class="m147-map-cancel" data-map-close>'+t("Cancelar","Cancel")+'</button></div></details>';
   }).join('');
   const statusClass=/pick|p\/u/i.test(row[6]||'')?'m147-pickup':/del/i.test(row[6]||'')?'m147-delivery':'';
   const crew=String(row[3]||'').split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean).map(x=>'<button type="button" class="m147-personBtn" data-person="'+safe(x)+'">'+safe(x)+'</button>').join(' ');
   return '<article class="m147-card" data-key="'+item.idx+'-'+rowIndex+'"><div class="m147-date">'+safe(item.data.settings?.routeDate||item.name.trim())+'</div>'+
    '<div class="m147-field"><b>'+t("HORA","TIME")+'</b>'+safe(formatRouteTime(row[0]))+'</div><div class="m147-field"><b>'+t("CAMIÓN","TRUCK")+'</b><span class="truckWithGroup">'+relatedTruckMarkup(relatedGroup)+'<span class="truckGroupLabel">'+safe(cleanTruckLabel(row[1])||'—')+'</span></span></div><div class="m147-field"><b>'+t("ESTADO","STATUS")+'</b><span class="m147-statusBadge '+statusClass+'">'+safe(row[6]||'')+'</span></div>'+
    '<div class="m147-field m147-driver"><b>'+t("CHOFER","DRIVER")+'</b>'+(row[2]?'<button type="button" class="m147-personBtn" data-person="'+safe(row[2])+'">'+safe(row[2])+'</button>':'—')+'</div><div class="m147-field m147-contract"><b>'+t("CONTRATO / IE","CONTRACT / IE")+'</b>'+safe(formatContracts(row[4]))+(row[8]?'<small class="m147-tents">'+safe(row[8])+'</small>':'')+'</div>'+
-   '<div class="m147-field m147-crew"><b>'+t("EQUIPO","CREW")+'</b>'+crew+'</div><div class="m147-field m147-location"><b>'+t("LUGAR","LOCATION")+'</b>'+locations.map((loc,i)=>(i+1)+'. '+safe(loc)).join('<br>')+'</div>'+
-   (String(row[7]||'').trim()?'<div class="m147-note"><b>'+t("Instrucciones","Instructions")+'</b><br>'+safe(row[7])+'</div>':'')+
-   '<details class="m147-details"><summary>'+t("Ver paradas y mapas","Stops &amp; maps")+'</summary>'+stops+'</details></article>';
+   '<div class="m147-field m147-crew"><b>'+t("EQUIPO","CREW")+'</b>'+crew+'</div><div class="m147-field m147-location"><b>'+t("LUGAR","LOCATION")+'</b>'+stops+'</div>'+
+   (String(row[7]||'').trim()?'<div class="m147-note"><b>'+t("Instrucciones","Instructions")+'</b><br>'+safe(row[7])+'</div>':'')+'</article>';
  }
  
  function render(){
@@ -5605,7 +5629,7 @@ function card(item,row,rowIndex){
    (!q||norm([x.item.name,x.item.data.settings?.routeDate,...x.row].join(' ')).includes(q))
   );
   const list=host.querySelector('.m147-list'),scroll=host.scrollTop;
-  const opened=new Set(Array.from(list.querySelectorAll('.m147-card')).filter(el=>el.querySelector('.m147-details[open]')).map(el=>el.dataset.key));
+  const opened=new Set(Array.from(list.querySelectorAll('.m147-map-choice[open]')).map(el=>el.dataset.mapKey));
   host.querySelector('.m147-title').textContent=q?''+t("Búsqueda semanal","Weekly search")+'':
    person?''+t("Horario semanal · ","Weekly schedule · ")+''+person:mode==='mine'?''+t("Mis rutas","My routes")+''+(n?' · '+n:''):
    day<0?''+t("Rutas semanales","Weekly routes")+'':labels[day]+' · '+routeDate(enabled.find(x=>x.idx===day),day);
@@ -5614,7 +5638,7 @@ function card(item,row,rowIndex){
    '<div class="m147-empty">'+(busy?''+t("Cargando rutas…","Loading routes…")+'':q?''+t("No se encontraron rutas","No matches")+'':
    mode==='mine'?''+t("No tienes rutas en esta selección","No personal routes in this selection")+'':person?''+t("No hay rutas para este empleado","No routes for this employee")+'':
    ''+t("No hay rutas publicadas para este día","No published routes for this day")+'')+'</div>';
-  list.querySelectorAll('.m147-card').forEach(el=>{if(opened.has(el.dataset.key)){const d=el.querySelector('.m147-details');if(d)d.open=true;}});
+  list.querySelectorAll('.m147-map-choice').forEach(el=>{if(opened.has(el.dataset.mapKey))el.open=true;});
   host.scrollTop=scroll;
   const week=host.querySelector('[data-day="-1"]');week.setAttribute('aria-pressed',String(day===-1&&!q));
   host.querySelectorAll('.m147-days [data-day]').forEach(b=>{
@@ -5660,6 +5684,7 @@ async function load(){
   host.addEventListener('keydown',e=>{if(e.key==='Escape'&&searchOpen&&(e.target.closest('.m147-search')||e.target.matches('[data-search-toggle]'))){e.preventDefault();clearQuery();render();host.querySelector('[data-search-toggle]').focus();}});
   host.addEventListener('click',e=>{
    const b=e.target.closest('button');if(!b||!host.contains(b))return;
+   if(b.hasAttribute('data-map-close')){const d=b.closest('.m147-map-choice');if(d){d.open=false;d.querySelector('summary')?.focus({preventScroll:true});}return;}
    if(b.dataset.person){selectPerson(b.dataset.person);return;}
    if(b.hasAttribute('data-person-clear')){if(person)selectPerson(person);return;}
    if(b.hasAttribute('data-search-toggle')){if(searchOpen){clearQuery();render();}else{searchOpen=true;render();host.querySelector('.m147-search input').focus();}host.scrollTop=0;}
@@ -5734,14 +5759,33 @@ window.addEventListener('resize',boot);boot();
 </script>
 
 <style>
-/* Mobile per-stop map provider chooser. */
+/* Mobile consolidated location/contract/address cards — one tap opens the provider chooser. */
 @media(max-width:960px){
-.m147-stop .m147-map-choice{margin-top:6px;white-space:normal}
-.m147-stop .m147-map-choice>summary{display:inline-flex;justify-content:center;min-height:44px;padding:8px 12px;background:#0f2d38;color:#fff;border:1px solid #4f7382;border-radius:7px;font-size:14px;cursor:pointer;list-style:none}
-.m147-stop .m147-map-choice>summary::after{content:none}
-.m147-map-options{padding:10px 0 0;font-size:14px;line-height:1.5}
-.m147-stop .m147-map-options a{min-height:44px;font-size:14px}
-.m147-stop .m147-map-choice summary:focus-visible,.m147-map-options a:focus-visible{outline:3px solid #1773b8;outline-offset:3px}
+ #mobileRoutesV147 .m147-location{padding:7px 6px;white-space:normal}
+ #mobileRoutesV147 .m147-stop{margin:4px 0 0;background:#f7f9fa;border:1px solid #a8bac2;border-radius:8px;color:#101416;overflow:hidden}
+ #mobileRoutesV147 .m147-stop:first-of-type{margin-top:2px}
+ #mobileRoutesV147 .m147-map-choice>summary,#mobileRoutesV147 .m147-stopUnavailable{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:9px 10px;min-height:48px;list-style:none;box-sizing:border-box}
+ #mobileRoutesV147 .m147-map-choice>summary{cursor:pointer}
+ #mobileRoutesV147 .m147-map-choice>summary::-webkit-details-marker{display:none}
+ #mobileRoutesV147 .m147-map-choice>summary::marker{content:''}
+ #mobileRoutesV147 .m147-map-choice>summary:active{background:#e3eef3}
+ #mobileRoutesV147 .m147-map-choice[open]>summary{background:#e4eef3}
+ #mobileRoutesV147 .m147-stopText{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;line-height:1.35;overflow-wrap:anywhere}
+ #mobileRoutesV147 .m147-stopText strong{font-size:14px;font-weight:850;line-height:1.2}
+ #mobileRoutesV147 .m147-order{font-size:11px;font-weight:650;color:#344c57}
+ #mobileRoutesV147 .m147-address{font-size:12px;font-weight:600;color:#263a42;white-space:pre-wrap}
+ #mobileRoutesV147 .m147-stopUnavailable .m147-address{color:#667981;font-weight:500}
+ #mobileRoutesV147 .m147-mapAffordance{flex-shrink:0;display:flex;gap:8px;align-items:center;color:#1773b8;padding-right:2px}
+ #mobileRoutesV147 .m147-mapPin{position:relative;width:16px;height:16px;display:block;background:#1773b8;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
+ #mobileRoutesV147 .m147-mapPin::after{content:'';position:absolute;top:5px;left:5px;width:6px;height:6px;background:#f7f9fa;border-radius:50%}
+ #mobileRoutesV147 .m147-mapChevron{width:8px;height:8px;display:block;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg)}
+ #mobileRoutesV147 .m147-map-choice[open] .m147-mapChevron{transform:rotate(135deg)}
+ #mobileRoutesV147 .m147-map-options{padding:8px;background:#f7f9fa;border-top:1px solid #a8bac2;text-align:center}
+ #mobileRoutesV147 .m147-map-heading{font-size:12px;font-weight:800;margin-bottom:6px;color:#213844}
+ #mobileRoutesV147 .m147-map-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #mobileRoutesV147 .m147-map-links a{min-width:0;display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 4px;border:1px solid #4f7382;border-radius:7px;background:#0f2d38;color:#fff;font:800 12px/1.2 Arial,sans-serif;text-decoration:none;text-align:center}
+ #mobileRoutesV147 .m147-map-options .m147-map-cancel{display:block;width:100%;min-height:36px;margin-top:4px;padding:4px;background:transparent;border:0;color:#14649d;font-size:12px}
+ #mobileRoutesV147 .m147-map-choice summary:focus-visible,#mobileRoutesV147 .m147-map-links a:focus-visible,#mobileRoutesV147 .m147-map-cancel:focus-visible{outline:2px solid #1773b8;outline-offset:-3px}
 }
 </style>
 
