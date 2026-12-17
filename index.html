@@ -1938,6 +1938,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;font-f
       <div class="tickerItem" id="messageSlot2"><span class="tickerTag">SAFETY</span><span class="tickerCopy">Wear your PPE. Check equipment. Look out for your crew.</span></div>
     </div>
 
+    <div id="mobileTeamMessageV160" role="status" aria-live="polite" hidden></div>
+
     <div class="bottomBar">
       <div class="nextCard">
         <div id="slideTimer">NEXT: -- • 00:08</div>
@@ -2824,6 +2826,12 @@ function messageFallback(settings={}){
 }
 
 function renderMessageBar(rows, settings={}){
+  const mobileMessage=document.getElementById('mobileTeamMessageV160');
+  if(mobileMessage){
+    const message=String((Array.isArray(rows)?rows:[]).find(x=>String(x.mobileMessage||'').trim())?.mobileMessage||'').trim();
+    if(mobileMessage.textContent!==message)mobileMessage.textContent=message;
+    mobileMessage.hidden=!message;
+  }
   let items=(Array.isArray(rows)?rows:[]).filter(x=>isMessageOn(x.active) && String(x.message||'').trim());
   items.sort((a,b)=>(parseFloat(a.order)||999)-(parseFloat(b.order)||999));
   if(!items.length) items=messageFallback(settings);
@@ -2851,13 +2859,13 @@ function fetchMessageBarOnce(){
       try{
         const rows=(resp?.table?.rows||[]).map(r=>{
           const c=r.c||[];
-          return {active:cellValue(c[0]).trim(),title:cellValue(c[1]).trim(),message:cellValue(c[2]).trim(),order:cellValue(c[3]).trim()};
-        }).filter(x=>x.title || x.message);
+          return {active:cellValue(c[0]).trim(),title:cellValue(c[1]).trim(),message:cellValue(c[2]).trim(),order:cellValue(c[3]).trim(),mobileMessage:cellValue(c[4]).trim()};
+        }).filter(x=>x.title || x.message || x.mobileMessage);
         cleanup(); resolve(rows);
       }catch(e){cleanup();reject(e)}
     };
     const tqx='out:json;responseHandler:'+cb+';reqId:'+reqId;
-    const params=['gid='+MESSAGE_GID,'range='+encodeURIComponent('A1:D20'),'headers=1','tq='+encodeURIComponent('select *'),'tqx='+encodeURIComponent(tqx),'cacheBust='+Date.now()].join('&');
+    const params=['gid='+MESSAGE_GID,'range='+encodeURIComponent('A1:E20'),'headers=1','tq='+encodeURIComponent('select *'),'tqx='+encodeURIComponent(tqx),'cacheBust='+Date.now()].join('&');
     script.src=GVIZ_BASE+'?'+params;
     script.onerror=()=>{if(done)return;done=true;clearTimeout(timer);cleanup();reject(new Error('Message load failed'));};
     document.body.appendChild(script);
@@ -5605,10 +5613,16 @@ function card(item,row,rowIndex){
   }).join('');
   const statusClass=/pick|p\/u/i.test(row[6]||'')?'m147-pickup':/del/i.test(row[6]||'')?'m147-delivery':'';
   const crew=String(row[3]||'').split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean).map(x=>'<button type="button" class="m147-personBtn" data-person="'+safe(x)+'">'+safe(x)+'</button>').join(' ');
-  return '<article class="m147-card" data-key="'+item.idx+'-'+rowIndex+'"><div class="m147-date">'+safe(item.data.settings?.routeDate||item.name.trim())+'</div>'+
+  const material=String(row[8]||'').trim(),contracts=String(formatContracts(row[4])||'').trim();
+  const materialParts=material.split(';').map(x=>x.trim()).filter(Boolean);
+  const materialPreview=materialParts.slice(0,2).join('; ')+(materialParts.length>2?'…':'');
+  const allContractsInStops=orders.length===orderCount && orderCount>0 && stopData.filter(x=>x.orderIndex>=0).length===orderCount && contracts && !contracts.replace(/(?:IE\s*#?\s*)?\d{6}|[\s#•,;]+/gi,'');
+  const materialKey=item.idx+'-'+rowIndex+'-'+encodeURIComponent(contracts);
+  const materialBlock=material?'<details class="m147-material" data-material-key="'+safe(materialKey)+'"><summary><span class="m147-material-label">'+t("Material / Equipo","Materials / Equipment")+'</span><span class="m147-material-preview">'+safe((!allContractsInStops&&contracts?contracts+' · ':'')+materialPreview)+'</span><span class="m147-material-action">'+t("Ver","View")+' <span aria-hidden="true">⌄</span></span></summary><div class="m147-material-full">'+(contracts?'<b>'+t("Contrato / IE","Contract / IE")+'</b><div>'+safe(contracts)+'</div>':'')+'<div>'+safe(material)+'</div></div></details>':(!allContractsInStops&&contracts?'<div class="m147-field m147-contract m147-contractCompact"><b>'+t("CONTRATO / IE","CONTRACT / IE")+'</b>'+safe(contracts)+'</div>':'');
+  return '<article class="m147-card" data-key="'+item.idx+'-'+rowIndex+'">'+
    '<div class="m147-field"><b>'+t("HORA","TIME")+'</b>'+safe(formatRouteTime(row[0]))+'</div><div class="m147-field"><b>'+t("CAMIÓN","TRUCK")+'</b><span class="truckWithGroup">'+relatedTruckMarkup(relatedGroup)+'<span class="truckGroupLabel">'+safe(cleanTruckLabel(row[1])||'—')+'</span></span></div><div class="m147-field"><b>'+t("ESTADO","STATUS")+'</b><span class="m147-statusBadge '+statusClass+'">'+safe(row[6]||'')+'</span></div>'+
-   '<div class="m147-field m147-driver"><b>'+t("CHOFER","DRIVER")+'</b>'+(row[2]?'<button type="button" class="m147-personBtn" data-person="'+safe(row[2])+'">'+safe(row[2])+'</button>':'—')+'</div><div class="m147-field m147-contract"><b>'+t("CONTRATO / IE","CONTRACT / IE")+'</b>'+safe(formatContracts(row[4]))+(row[8]?'<small class="m147-tents">'+safe(row[8])+'</small>':'')+'</div>'+
-   '<div class="m147-field m147-crew"><b>'+t("EQUIPO","CREW")+'</b>'+crew+'</div><div class="m147-field m147-location"><b>'+t("LUGAR","LOCATION")+'</b>'+stops+'</div>'+
+   '<div class="m147-people"><div class="m147-field m147-driver"><b>'+t("CHOFER","DRIVER")+'</b>'+(row[2]?'<button type="button" class="m147-personBtn" data-person="'+safe(row[2])+'">'+safe(row[2])+'</button>':'—')+'</div><div class="m147-field m147-crew"><b>'+t("EQUIPO","CREW")+'</b>'+(crew||'—')+'</div></div>'+
+   '<div class="m147-field m147-location"><b>'+t("LUGAR","LOCATION")+'</b>'+stops+'</div>'+materialBlock+
    (String(row[7]||'').trim()?'<div class="m147-note"><b>'+t("Instrucciones","Instructions")+'</b><br>'+safe(row[7])+'</div>':'')+'</article>';
  }
  
@@ -5630,15 +5644,17 @@ function card(item,row,rowIndex){
   );
   const list=host.querySelector('.m147-list'),scroll=host.scrollTop;
   const opened=new Set(Array.from(list.querySelectorAll('.m147-map-choice[open]')).map(el=>el.dataset.mapKey));
+  const materialOpened=new Set(Array.from(list.querySelectorAll('.m147-material[open]')).map(el=>el.dataset.materialKey));
   host.querySelector('.m147-title').textContent=q?''+t("Búsqueda semanal","Weekly search")+'':
    person?''+t("Horario semanal · ","Weekly schedule · ")+''+person:mode==='mine'?''+t("Mis rutas","My routes")+''+(n?' · '+n:''):
    day<0?''+t("Rutas semanales","Weekly routes")+'':labels[day]+' · '+routeDate(enabled.find(x=>x.idx===day),day);
   host.querySelector('.m147-summary').textContent=matched.length+''+t(" rutas"," routes")+''+(q?''+t(" · Buscando en los 7 días"," · Searching all 7 days")+'':'');
-  list.innerHTML=matched.length?matched.map(x=>card(x.item,x.row,x.rowIndex)).join(''):
+  list.innerHTML=matched.length?matched.map((x,i)=>(i===0||matched[i-1].item.idx!==x.item.idx?'<div class="m147-date m147-dateGroup">'+safe(x.item.data.settings?.routeDate||x.item.name.trim())+'</div>':'')+card(x.item,x.row,x.rowIndex)).join(''):
    '<div class="m147-empty">'+(busy?''+t("Cargando rutas…","Loading routes…")+'':q?''+t("No se encontraron rutas","No matches")+'':
    mode==='mine'?''+t("No tienes rutas en esta selección","No personal routes in this selection")+'':person?''+t("No hay rutas para este empleado","No routes for this employee")+'':
    ''+t("No hay rutas publicadas para este día","No published routes for this day")+'')+'</div>';
   list.querySelectorAll('.m147-map-choice').forEach(el=>{if(opened.has(el.dataset.mapKey))el.open=true;});
+  list.querySelectorAll('.m147-material').forEach(el=>{if(materialOpened.has(el.dataset.materialKey))el.open=true;});
   host.scrollTop=scroll;
   const week=host.querySelector('[data-day="-1"]');week.setAttribute('aria-pressed',String(day===-1&&!q));
   host.querySelectorAll('.m147-days [data-day]').forEach(b=>{
@@ -5676,6 +5692,10 @@ async function load(){
    '<div class="m147-status" role="status" aria-live="polite"></div><div class="m147-title"></div>'+
    '<button type="button" class="m147-personClear" data-person-clear hidden></button><div class="m147-summary"></div><div class="m147-list"></div>';
   wrap.appendChild(host);
+  const toolbar=wrap.querySelector('#mobileRouteSearchV133'),logo=document.querySelector('.logoPanel img');
+  if(toolbar&&logo&&!toolbar.querySelector('.m147-toolbarLogo')){
+    const mobileLogo=logo.cloneNode(true);mobileLogo.removeAttribute('id');mobileLogo.className='m147-toolbarLogo';mobileLogo.alt='Curated Events';toolbar.prepend(mobileLogo);
+  }
   host.addEventListener('change',e=>{
    if(e.target.matches('[data-route-mode]')){mode=e.target.value==='mine'?'mine':'all';person='';previous=null;day=mode==='mine'?-1:todayIndex();clearQuery();render();host.scrollTop=0;return;}
    if(!e.target.matches('[data-language]'))return;language=e.target.value;try{localStorage.setItem('curated_mobile_language',language)}catch(e){}render();
@@ -5835,5 +5855,74 @@ window.addEventListener('resize',boot);boot();
 @media (max-width:960px) and (orientation:portrait){
   #weeklyScheduleNotice{display:none!important}
 }
+</style>
+
+<style>
+/* V160 — compact portrait dashboard: three-day outlook, grouped route cards,
+   and a separate editable mobile message. Desktop/TV presentation unchanged. */
+#mobileTeamMessageV160,.m147-toolbarLogo{display:none}
+@media(max-width:960px){
+ #mobileRoutesV147 .m147-dateGroup{min-height:24px;margin:5px 0 5px;border-radius:5px;font-size:10px;padding:4px 7px}
+ #mobileRoutesV147 .m147-card{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr);margin-bottom:7px}
+ #mobileRoutesV147 .m147-card>.m147-field{padding:5px 7px}
+ #mobileRoutesV147 .m147-card>.m147-field:nth-child(3){border-right:0}
+ #mobileRoutesV147 .m147-people{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr)}
+ #mobileRoutesV147 .m147-people .m147-field{grid-column:auto;padding:5px 7px}
+ #mobileRoutesV147 .m147-people .m147-crew{border-right:0}
+ #mobileRoutesV147 .m147-personBtn{min-height:32px;margin:1px 3px 1px 0;padding:4px 6px}
+ #mobileRoutesV147 .m147-location{padding:5px 7px}
+ #mobileRoutesV147 .m147-map-choice>summary,#mobileRoutesV147 .m147-stopUnavailable{padding:7px 9px;min-height:48px}
+ #mobileRoutesV147 .m147-stopText{gap:1px}
+ #mobileRoutesV147 .m147-note{padding:7px 8px;border-top:0;line-height:1.3}
+ #mobileRoutesV147 .m147-contractCompact{grid-column:1/-1;border-right:0}
+ #mobileRoutesV147 .m147-material{grid-column:1/-1;border-bottom:1px solid #d0dadd;background:#edf3f6;color:#233b48}
+ #mobileRoutesV147 .m147-material>summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;align-items:center;min-height:44px;padding:5px 8px;cursor:pointer}
+ #mobileRoutesV147 .m147-material>summary::-webkit-details-marker{display:none}
+ #mobileRoutesV147 .m147-material>summary::marker{content:''}
+ #mobileRoutesV147 .m147-material-label{grid-column:1;font-size:9px;font-weight:850;text-transform:uppercase;letter-spacing:.15px}
+ #mobileRoutesV147 .m147-material-preview{grid-column:1;font-size:11px;line-height:1.25;font-weight:700;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+ #mobileRoutesV147 .m147-material-action{grid-column:2;grid-row:1/3;color:#12679e;font-size:11px;font-weight:850;white-space:nowrap}
+ #mobileRoutesV147 .m147-material[open] .m147-material-action span{display:inline-block;transform:rotate(180deg)}
+ #mobileRoutesV147 .m147-material[open] .m147-material-preview{display:none}
+ #mobileRoutesV147 .m147-material-full{border-top:1px solid #d0dadd;background:#f7f9fa;padding:8px;font-size:12px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+ #mobileRoutesV147 .m147-material-full b{display:block;font-size:9px;text-transform:uppercase}
+ #mobileRoutesV147 .m147-material-full div+div{margin-top:4px}
+ #mobileRoutesV147 .m147-material summary:focus-visible{outline:2px solid #1773b8;outline-offset:-3px}
+}
+@media(max-width:960px) and (orientation:portrait){
+ :root{--m-head:120px;--m-ticker:44px}
+ .topbar{grid-template-columns:minmax(0,28%) minmax(0,72%)!important;grid-template-rows:40px minmax(0,1fr)!important;grid-template-areas:"hero hero" "now forecast"!important}
+ .topbar .trafficPanel,.topbar .logoPanel{display:none!important}
+ .heroText{top:5px!important;left:8px!important;right:8px!important}
+ .heroTitle{font-size:clamp(14px,4.15vw,19px)!important}
+ #dateText{margin-top:4px!important;font-size:8px!important}
+ .nowPanel{padding:4px 4px!important;grid-template-rows:27px 1fr!important}
+ #timeText{flex-direction:column-reverse!important;align-items:center!important;justify-content:center!important;gap:1px!important;padding:0 0 2px!important}
+ .clockCurrentTime{font-size:15px!important}
+ .clockCurrentDate{font-size:7px!important;letter-spacing:0!important;max-width:100%!important;padding:0!important;border:0!important;background:transparent!important}
+ .nowWeatherRow{justify-content:center!important;padding-top:2px!important}
+ #weatherNowIcon{width:clamp(18px,5.5vw,24px)!important;min-width:clamp(18px,5.5vw,24px)!important;height:24px!important;margin-right:3px!important}
+ #weatherNowIcon .wxSvg{width:100%!important;height:100%!important}
+ #weatherNowTemp{font-size:clamp(17px,5vw,23px)!important;white-space:nowrap}
+ #weatherNowDesc{font-size:7px!important;max-width:15vw!important}
+ #weatherNowHiLo{font-size:6.2px!important;letter-spacing:-.12px!important}
+ .forecastPanel{padding:4px 3px 2px!important}
+ .forecastTitle{font-size:10px!important;line-height:11px!important;margin-bottom:2px!important;letter-spacing:.7px!important}
+ #forecastGrid{height:calc(100% - 13px)!important}
+ .forecastDay{font-size:clamp(7px,2.1vw,10px)!important;line-height:1.05!important;padding:0 2px!important}
+ .forecastIcon{height:22px!important;margin:0 auto!important}
+ .forecastIcon .wxSvg{height:22px!important;width:22px!important}
+ .forecastTemp{font-size:15px!important;line-height:1!important}
+ .forecastHiLo{font-size:clamp(7px,1.9vw,9px)!important;letter-spacing:-.2px;margin-top:2px!important}
+ #tableWrap #mobileRouteSearchV133{flex:0 0 40px!important;height:40px!important;min-height:40px!important;padding:3px 6px!important;align-items:center!important}
+ #tableWrap #mobileRouteSearchV133 .m147-toolbarLogo{display:block;width:clamp(70px,25vw,110px);height:32px;object-fit:contain;margin-right:auto;min-width:0;flex-shrink:1}
+ #tableWrap #mobileRouteScheduleV136,#tableWrap #mobileUserButtonV142{height:34px!important;min-height:34px!important}
+ #mobileRoutesV147 .m147-status{margin:4px 1px 1px;font-size:9px}
+ #mobileRoutesV147 .m147-title{display:inline-block;margin:3px 1px 2px}
+ #mobileRoutesV147 .m147-summary{display:inline-block;padding:2px 4px 4px}
+ #messageBar{display:none!important}
+ #mobileTeamMessageV160:not([hidden]){position:absolute;left:6px;right:6px;bottom:6px;height:var(--m-ticker);z-index:4;display:block;padding:4px 6px;box-sizing:border-box;border:1px solid #4f7382;border-radius:7px;background:#0b242d;color:#f6f9fa;text-align:center;align-content:center;overflow:auto;white-space:pre-line;font:850 clamp(8px,2.6vw,11px)/1.32 Arial,Helvetica,sans-serif;letter-spacing:.05px}
+}
+@media(max-width:350px) and (orientation:portrait){:root{--m-ticker:50px}}
 </style>
 </body></html>
